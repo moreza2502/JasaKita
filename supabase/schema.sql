@@ -362,5 +362,20 @@ drop policy if exists orders_insert on public.orders;
 create policy orders_insert on public.orders for insert to authenticated
   with check (buyer_id = auth.uid() and public.profile_ok(auth.uid()));
 
+
+-- ---------- IZIN AKSES TABEL (wajib di proyek Supabase baru) ----------
+grant usage on schema public to anon, authenticated;
+
+-- Pengunjung (belum login): hanya boleh MEMBACA data publik
+grant select on public.profiles, public.services, public.requests, public.category_suggestions to anon;
+
+-- Pengguna login: akses penuh, tetapi tiap baris tetap dibatasi aturan RLS
+grant select, insert, update, delete on all tables in schema public to authenticated;
+grant execute on all functions in schema public to anon, authenticated;
+
+-- Berlaku juga untuk tabel/fungsi yang dibuat di kemudian hari
+alter default privileges in schema public grant select, insert, update, delete on tables to authenticated;
+alter default privileges in schema public grant execute on functions to anon, authenticated;
+
 -- ---------- JADIKAN DIRIMU ADMIN (jalankan SETELAH kamu daftar di aplikasi) ----------
 -- update public.profiles set is_admin = true where id = (select id from auth.users where email = 'EMAIL_KAMU@gmail.com');

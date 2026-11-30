@@ -1,4 +1,4 @@
-const V = 'jasakita-v1';
+const V = 'jasakita-v3';
 const SHELL = ['/offline.html', '/manifest.json', '/icons/icon-192.png'];
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(V).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));

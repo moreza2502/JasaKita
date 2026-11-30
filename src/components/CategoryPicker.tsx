@@ -16,7 +16,7 @@ export function useTree(): Group[] {
   return tree;
 }
 
-function Tile({ icon, label, sub, badge = 0, onClick }: { icon: string; label: string; sub?: string; badge?: number; onClick: () => void }) {
+export function Tile({ icon, label, sub, badge = 0, onClick }: { icon: string; label: string; sub?: string; badge?: number; onClick: () => void }) {
   return (
     <button type="button" onClick={onClick} className="relative flex min-h-[104px] flex-col items-center justify-center gap-1.5 rounded-2xl border border-line bg-card px-2 py-4 text-center transition hover:border-primary active:scale-95">
       <span className="text-3xl leading-none">{icon}</span>

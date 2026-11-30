@@ -5,7 +5,8 @@ import { useAuth } from '@/lib/auth';
 import { insert } from '@/lib/db';
 import { guard } from '@/lib/aiclient';
 import type { Mode } from '@/lib/types';
-import { GateBanner, RequireAuth, useGate } from '@/components/Gate';
+import { GateBanner, GateNotice, RequireAuth, useGate } from '@/components/Gate';
+import { friendlyError } from '@/lib/format';
 import LocationPicker, { Loc } from '@/components/LocationPicker';
 import WarrantyPicker from '@/components/WarrantyPicker';
 import { CategoryPicker, useTree } from '@/components/CategoryPicker';
@@ -57,7 +58,7 @@ export default function JasaBaru() {
         tags: tags.split(',').map((t) => t.trim()).filter(Boolean).slice(0, 8), is_active: true,
       });
       router.push(`/cari/${row.id}`);
-    } catch (e: any) { setErr(e.message); setBusy(false); }
+    } catch (e: any) { setErr(friendlyError(e.message)); setBusy(false); }
   }
 
   const tierRow = (k: 'h' | 'd' | 'p', label: string, unit: string) => (
@@ -98,8 +99,9 @@ export default function JasaBaru() {
         {mode !== 'REMOTE' && <div className="mt-2"><LocationPicker value={loc} onChange={setLoc} /></div>}
         <label className="label">Tag pencarian (pisahkan dengan koma)</label><input className="input" value={tags} onChange={(e) => setTags(e.target.value)} placeholder="cat tembok, ruko, depok" />
 
+        <GateNotice />
         {err && <p className="mt-4 rounded-xl border border-red-500/50 bg-red-500/10 p-3 text-sm text-red-200">{err}</p>}
-        <button className="btn-primary mt-5 w-full" disabled={busy || !ok} onClick={submit}>{busy ? 'Memeriksa & menyimpan…' : 'Terbitkan Jasa'}</button>
+        <button className="btn-primary mt-5 w-full" disabled={busy} onClick={submit}>{busy ? 'Memeriksa & menyimpan…' : 'Terbitkan Jasa'}</button>
         <p className="mt-2 text-center text-[11px] text-white/40">Setiap listing diperiksa AI Content Guard sebelum tayang.</p>
       </div>
     </RequireAuth>

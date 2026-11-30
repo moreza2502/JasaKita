@@ -5,7 +5,8 @@ import { useAuth } from '@/lib/auth';
 import { insert } from '@/lib/db';
 import { guard } from '@/lib/aiclient';
 import type { Mode } from '@/lib/types';
-import { GateBanner, RequireAuth, useGate } from '@/components/Gate';
+import { GateBanner, GateNotice, RequireAuth, useGate } from '@/components/Gate';
+import { friendlyError } from '@/lib/format';
 import LocationPicker, { Loc } from '@/components/LocationPicker';
 import { CategoryPicker } from '@/components/CategoryPicker';
 
@@ -30,7 +31,7 @@ export default function PermintaanBaru() {
     try {
       const r = await insert<any>('requests', { buyer_id: user!.id, title: title.trim(), description: desc.trim(), category: cats[0] || '', item: sel[0], mode, province: mode === 'REMOTE' ? '' : loc.province, city: mode === 'REMOTE' ? '' : loc.city, district: mode === 'REMOTE' ? '' : loc.district, pricing_model: pm, budget: Number(budget), status: 'OPEN' });
       router.push(`/permintaan/${r.id}`);
-    } catch (e: any) { setErr(e.message); setBusy(false); }
+    } catch (e: any) { setErr(friendlyError(e.message)); setBusy(false); }
   }
   return (
     <RequireAuth>
@@ -47,8 +48,9 @@ export default function PermintaanBaru() {
         <label className="label">Model harga yang diinginkan</label>
         <select className="input" value={pm} onChange={(e) => setPm(e.target.value)}><option value="HOURLY">Per Jam</option><option value="DAILY">Harian</option><option value="PROJECT">Per Proyek</option></select>
         <label className="label">Estimasi budget (Rp) *</label><input className="input" inputMode="numeric" value={budget ? Number(budget).toLocaleString('id-ID') : ''} onChange={(e) => setBudget(e.target.value.replace(/\D/g, ''))} placeholder="1.500.000" />
+        <GateNotice />
         {err && <p className="mt-4 rounded-xl border border-red-500/50 bg-red-500/10 p-3 text-sm text-red-200">{err}</p>}
-        <button className="btn-primary mt-5 w-full" disabled={busy || !ok} onClick={submit}>{busy ? 'Memeriksa & menyimpan…' : 'Pasang Permintaan'}</button>
+        <button className="btn-primary mt-5 w-full" disabled={busy} onClick={submit}>{busy ? 'Memeriksa & menyimpan…' : 'Pasang Permintaan'}</button>
       </div>
     </RequireAuth>
   );

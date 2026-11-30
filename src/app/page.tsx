@@ -2,7 +2,7 @@
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { list, profileMap } from '@/lib/db';
-import { GROUPS } from '@/lib/constants';
+import { APP_VERSION, GROUPS } from '@/lib/constants';
 import type { Profile, Service } from '@/lib/types';
 import ServiceCard from '@/components/ServiceCard';
 
@@ -27,7 +27,7 @@ export default function Home() {
         </p>
         <div className="mt-6 flex gap-3">
           <Link href="/cari" className="btn-primary flex-1">Cari Jasa →</Link>
-          <Link href="/masuk?mode=daftar" className="btn-ghost flex-1">Daftar Gratis</Link>
+          <Link href="/jasa/baru" className="btn-ghost flex-1">Tawarkan Jasa</Link>
         </div>
       </section>
 
@@ -53,6 +53,7 @@ export default function Home() {
         <p className="mt-2 text-sm text-white/70">Pembayaran terjadi langsung antara pembeli dan penyedia (0% komisi). Kesepakatan harga, lingkup kerja, dan garansi dicatat di Kesepakatan Kerja Digital sehingga kedua pihak punya pegangan.</p>
         <p className="mt-2 text-sm text-white/70">Profil penyedia wajib minimal 80% lengkap, ada skor kepercayaan, dan akun mencurigakan otomatis ditangguhkan setelah 3 laporan valid.</p>
       </section>
+      <p className="mt-8 text-center text-[11px] text-white/30">JasaKita v{APP_VERSION}</p>
     </>
   );
 }

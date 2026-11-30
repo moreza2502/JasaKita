@@ -7,7 +7,8 @@ import { get, insert, list, profileMap } from '@/lib/db';
 import { MODE_LABEL, PM_LABEL, rp, warrantyLabel } from '@/lib/format';
 import type { Bid, JobRequest, Profile } from '@/lib/types';
 import { Avatar, NewBadge, TrustBadge } from '@/components/Badges';
-import { GateBanner, useGate } from '@/components/Gate';
+import { GateBanner, GateNotice, useGate } from '@/components/Gate';
+import { friendlyError } from '@/lib/format';
 import WarrantyPicker from '@/components/WarrantyPicker';
 import ReportButton from '@/components/ReportButton';
 
@@ -28,13 +29,14 @@ export default function PermintaanDetail() {
 
   async function send() {
     setErr('');
+    if (!ok) return setErr('Lengkapi data wajib profil dulu (lihat kotak kuning di atas tombol).');
     if (!Number(form.price)) return setErr('Isi harga penawaran.');
     if (!form.duration.trim()) return setErr('Isi estimasi durasi pengerjaan.');
     if (wdesc.trim().length < 10) return setErr('Cakupan garansi wajib diisi.');
     try {
       await insert('bids', { request_id: id, provider_id: user!.id, pricing_model: form.pm, price: Number(form.price), duration: form.duration.trim(), warranty_days: wd, warranty_desc: wdesc.trim(), note: form.note.trim(), status: 'PENDING' });
       setDone(true); load();
-    } catch (e: any) { setErr(e.message); }
+    } catch (e: any) { setErr(friendlyError(e.message)); }
   }
 
   return (
@@ -80,8 +82,9 @@ export default function PermintaanDetail() {
               <label className="label">Estimasi durasi *</label><input className="input" value={form.duration} onChange={(e) => setForm({ ...form, duration: e.target.value })} placeholder="2 hari / 1 minggu" />
               <WarrantyPicker days={wd} desc={wdesc} onDays={setWd} onDesc={setWdesc} />
               <label className="label">Catatan untuk pembeli</label><textarea className="input" rows={2} value={form.note} onChange={(e) => setForm({ ...form, note: e.target.value })} />
+              <GateNotice />
               {err && <p className="mt-3 text-sm text-red-300">{err}</p>}
-              <button className="btn-primary mt-4 w-full" disabled={!ok} onClick={send}>Kirim Penawaran</button>
+              <button className="btn-primary mt-4 w-full" onClick={send}>Kirim Penawaran</button>
             </>
           )}
         </div>

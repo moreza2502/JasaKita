@@ -6,9 +6,10 @@ import { PM_LABEL } from '@/lib/format';
 import { avgRating } from '@/lib/trust';
 import { useQ } from '@/lib/hooks';
 import type { Profile, Service } from '@/lib/types';
-import ServiceCard from '@/components/ServiceCard';
+import type { Cat, Group } from '@/lib/constants';
+import ProviderCard from '@/components/ProviderCard';
 import LocationPicker, { Loc } from '@/components/LocationPicker';
-import { CategoryBrowse, Flt, useTree } from '@/components/CategoryPicker';
+import { CategoryBrowse, Flt, Tile, useTree } from '@/components/CategoryPicker';
 
 const eq = (a: string, b: string) => (a || '').trim().toLowerCase() === (b || '').trim().toLowerCase();
 
@@ -47,6 +48,22 @@ export default function Cari() {
     return true;
   }), [all, q, flt, mode, tier, loc, tree]);
 
+  const ranked = useMemo(() => (aiRes ? (aiRes.ranked_ids as string[]).map((id) => all.find((s) => s.id === id)).filter(Boolean) as Service[] : []), [aiRes, all]);
+  // Kategori yang cocok menurut AI (hanya ini yang ditampilkan setelah AI menemukan hasil)
+  const aiCats = useMemo(() => {
+    if (!aiRes) return [] as { g: Group; c: Cat }[];
+    const names = new Set<string>([...(aiRes.categories || []), ...ranked.flatMap((s) => (s.categories?.length ? s.categories : [s.category]))]);
+    const out: { g: Group; c: Cat }[] = [];
+    tree.forEach((g) => g.cats.forEach((c) => { if (names.has(c.name)) out.push({ g, c }); }));
+    return out.slice(0, 3);
+  }, [aiRes, ranked, tree]);
+  useEffect(() => { if (aiRes) setFlt(aiCats.length === 1 ? { g: aiCats[0].g.id, c: aiCats[0].c.name } : {}); }, [aiRes]); // eslint-disable-line
+
+  const rank = (id: string) => { const i = aiRes?.ranked_ids?.indexOf(id); return i == null || i < 0 ? 999 : i; };
+  const aiOnly = !!aiRes && !flt.c && !flt.i;
+  const shown = aiOnly ? ranked : [...rows].sort((a, b) => rank(a.id) - rank(b.id));
+  const openCat = flt.c ? aiCats.find((x) => x.c.name === flt.c)?.c : undefined;
+
   async function askAi() {
     setAiErr(''); setAiRes(null); setAiBusy(true);
     try {
@@ -56,7 +73,6 @@ export default function Cari() {
       setAiRes(j);
     } catch (e: any) { setAiErr(e.message); } finally { setAiBusy(false); }
   }
-  const ranked = aiRes ? (aiRes.ranked_ids as string[]).map((id) => all.find((s) => s.id === id)).filter(Boolean) as Service[] : [];
 
   return (
     <div className="pt-5">
@@ -64,7 +80,7 @@ export default function Cari() {
 
       <div className={`card mt-4 ${aiQ ? 'border-primary' : ''}`}>
         <p className="text-sm font-semibold">✨ Cari Jasa dengan AI</p>
-        <textarea className="input mt-2" rows={2} value={ai} onChange={(e) => setAi(e.target.value)} placeholder="Contoh: atap kamar saya bocor kalau hujan, rumah di Depok" />
+        <textarea className="input mt-2" rows={2} value={ai} onChange={(e) => setAi(e.target.value)} placeholder="Contoh: kipas angin saya mati, rumah di Depok" />
         <button className="btn-primary mt-2 w-full" disabled={aiBusy || ai.trim().length < 4} onClick={askAi}>{aiBusy ? 'AI sedang mencari…' : 'Tanya AI'}</button>
         {aiErr && <p className="mt-2 text-sm text-red-300">{aiErr}</p>}
         {aiRes && (
@@ -72,14 +88,41 @@ export default function Cari() {
             <p>{aiRes.summary}</p>
             <p><span className="text-white/60">Model harga disarankan:</span> <b className="text-gold">{PM_LABEL[aiRes.pricing_model] || aiRes.pricing_model}</b>. {aiRes.pricing_reason}</p>
             <p><span className="text-white/60">Saran garansi:</span> {aiRes.warranty_advice}</p>
-            {ranked.length ? <div className="space-y-3 pt-2">{ranked.map((s) => <ServiceCard key={s.id} s={s} p={pm[s.provider_id]} />)}</div>
-              : <p className="text-white/60">Belum ada listing yang cocok. <Link href="/permintaan/baru" className="text-gold underline">Pasang permintaan jasa</Link> agar penyedia yang menawar.</p>}
           </div>
         )}
       </div>
 
-      <h2 className="mb-3 mt-6 font-bold">Pilih kategori</h2>
-      <CategoryBrowse value={flt} onChange={setFlt} />
+      {aiRes ? (
+        <div className="mt-6">
+          <div className="mb-3 flex items-center justify-between">
+            <h2 className="font-bold">Kategori yang cocok</h2>
+            <button className="text-xs text-gold underline" onClick={() => { setAiRes(null); setFlt({}); }}>Tampilkan semua kategori</button>
+          </div>
+          {aiCats.length > 0 ? (
+            <div className="grid grid-cols-2 gap-3">
+              {(flt.c ? aiCats.filter((x) => x.c.name === flt.c) : aiCats).map(({ g, c }) => (
+                <Tile key={c.name} icon={c.icon} label={c.name} sub={`${c.items.length} layanan`} onClick={() => setFlt(flt.c === c.name ? {} : { g: g.id, c: c.name })} />
+              ))}
+            </div>
+          ) : <p className="text-sm text-white/60">AI belum menemukan kategori yang pas. Coba ceritakan dengan kata lain, atau <button className="text-gold underline" onClick={() => { setAiRes(null); setFlt({}); }}>pilih kategori sendiri</button>.</p>}
+          {openCat && (
+            <div className="mt-4">
+              <p className="mb-2 text-xs text-white/60">Pilih layanan yang kamu butuhkan:</p>
+              <div className="flex flex-wrap gap-2">
+                {openCat.items.map((i) => (
+                  <button type="button" key={i} onClick={() => setFlt({ ...flt, i: flt.i === i ? undefined : i })}
+                    className={`chip !py-2 text-[13px] ${flt.i === i ? '!border-gold !text-gold' : (aiRes.items || []).includes(i) ? '!border-primary' : ''}`}>{i}{(aiRes.items || []).includes(i) && flt.i !== i ? ' ✨' : ''}</button>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      ) : (
+        <>
+          <h2 className="mb-3 mt-6 font-bold">Pilih kategori</h2>
+          <CategoryBrowse value={flt} onChange={setFlt} />
+        </>
+      )}
 
       <div className="mt-5 flex gap-2">
         <input className="input" placeholder="Atau ketik: atap bocor, cuci AC, website…" value={q} onChange={(e) => setQ(e.target.value)} />
@@ -95,12 +138,14 @@ export default function Cari() {
           <LocationPicker any value={loc} onChange={setLoc} />
         </div>
       )}
-      <p className="mt-4 text-xs text-white/50">{rows.length} jasa ditemukan</p>
-      <div className="mt-2 space-y-3">
-        {rows.map((s) => <ServiceCard key={s.id} s={s} p={pm[s.provider_id]} />)}
-        {!rows.length && <div className="card text-center text-sm text-white/60">Belum ada jasa yang cocok. Coba ubah filter atau <Link href="/permintaan/baru" className="text-gold underline">pasang permintaan jasa</Link>.</div>}
+
+      <h2 className="mt-6 font-bold">{aiOnly ? 'Penyedia yang paling cocok' : flt.i ? `Penyedia: ${flt.i}` : 'Daftar penyedia jasa'}</h2>
+      <p className="mt-1 text-xs text-white/50">{shown.length} penyedia ditemukan · ketuk harga untuk langsung memilih Per Jam / Per Hari / Paket</p>
+      <div className="mt-3 space-y-3">
+        {shown.map((s) => <ProviderCard key={s.id} s={s} p={pm[s.provider_id]} />)}
+        {!shown.length && <div className="card text-center text-sm text-white/60">Belum ada penyedia yang cocok. Coba ubah filter atau <Link href="/permintaan/baru" className="text-gold underline">pasang permintaan jasa</Link> agar penyedia yang menawar.</div>}
       </div>
-      <Link href="/jasa/baru" className="btn-primary mt-6 w-full">+ Tawarkan Jasa Saya</Link>
+      <Link href="/jasa/baru" className="btn-primary mt-6 w-full">+ Tawarkan Jasa</Link>
     </div>
   );
 }

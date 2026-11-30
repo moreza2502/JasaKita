@@ -7,7 +7,7 @@ import type { Profile } from './types';
 type U = { id: string; email: string } | null;
 type R = { error?: string; info?: string };
 interface Ctx {
-  user: U; profile: Profile | null; whatsapp: string; contactEmail: string; loading: boolean;
+  user: U; profile: Profile | null; whatsapp: string; contactEmail: string; loading: boolean; loadError: string;
   refresh: () => Promise<void>;
   signIn: (e: string, p: string) => Promise<R>;
   signUp: (n: string, e: string, p: string) => Promise<R>;
@@ -22,9 +22,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [whatsapp, setWa] = useState('');
   const [contactEmail, setEmail] = useState('');
+  const [loadError, setLoadError] = useState('');
   const [loading, setLoading] = useState(true);
 
-  const load = useCallback(async (u: U) => {
+  const loadInner = useCallback(async (u: U) => {
     setUser(u);
     if (!u) { setProfile(null); setWa(''); setEmail(''); return; }
     let p = await get<Profile>('profiles', u.id);
@@ -39,8 +40,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setProfile(p);
     let c = await get<any>('contacts', u.id);
     if (!c && !isDemo) { try { await upsertContact(u.id, '', u.email); c = await get<any>('contacts', u.id); } catch (e) { console.error(e); } }
+    if (c && !c.email && u.email && !isDemo) { try { await upsertContact(u.id, c.whatsapp || '', u.email); c = { ...c, email: u.email }; } catch (e) { console.error(e); } }
     setWa(c?.whatsapp || ''); setEmail(c?.email || '');
   }, []);
+  const load = useCallback(async (u: U) => {
+    setLoadError('');
+    try { await loadInner(u); } catch (e: any) { console.error(e); setLoadError(e?.message || 'Gagal memuat profil'); }
+  }, [loadInner]);
 
   useEffect(() => {
     (async () => {
@@ -102,5 +108,5 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     await load(null);
   }
 
-  return <C.Provider value={{ user, profile, whatsapp, contactEmail, loading, refresh, signIn, signUp, google, signOut }}>{children}</C.Provider>;
+  return <C.Provider value={{ user, profile, whatsapp, contactEmail, loading, loadError, refresh, signIn, signUp, google, signOut }}>{children}</C.Provider>;
 }

@@ -6,7 +6,8 @@ import { get, insert, patch } from '@/lib/db';
 import { useQ } from '@/lib/hooks';
 import { PM_LABEL } from '@/lib/format';
 import type { Bid, JobRequest, Profile, Service } from '@/lib/types';
-import { GateBanner, RequireAuth, useGate } from '@/components/Gate';
+import { GateBanner, GateNotice, RequireAuth, useGate } from '@/components/Gate';
+import { friendlyError } from '@/lib/format';
 import WarrantyPicker from '@/components/WarrantyPicker';
 
 export default function PesananBaru() {
@@ -45,7 +46,7 @@ export default function PesananBaru() {
       const o = await insert<any>('orders', { title: f.title, service_id: f.service_id || null, request_id: f.request_id || null, buyer_id: user!.id, provider_id: f.provider_id, pricing_model: f.pm, agreed_price: Number(f.price), dp_percent: Number(f.dp) || 0, payment_terms: f.terms.trim(), scope: f.scope.trim(), warranty_days: wd, warranty_desc: wdesc.trim(), status: 'AGREEMENT', buyer_ok: true, provider_ok: false, done_at: null, warranty_ends_at: null, claim_note: '', rating: null, review: '' });
       if (f.bid_id) { await patch('bids', f.bid_id, { status: 'ACCEPTED' }); await patch('requests', f.request_id, { status: 'CLOSED' }); }
       router.push(`/pesanan/${o.id}`);
-    } catch (e: any) { setErr(e.message); setBusy(false); }
+    } catch (e: any) { setErr(friendlyError(e.message)); setBusy(false); }
   }
   const set = (k: string) => (e: any) => setF({ ...f, [k]: e.target.value });
   return (
@@ -64,8 +65,9 @@ export default function PesananBaru() {
             <label className="label">Ketentuan pembayaran *</label><textarea className="input" rows={2} value={f.terms} onChange={set('terms')} placeholder="Contoh: DP 30% sebelum mulai, pelunasan 70% setelah pekerjaan selesai dicek." />
             <label className="label">Ruang lingkup pekerjaan *</label><textarea className="input" rows={4} value={f.scope} onChange={set('scope')} />
             <WarrantyPicker days={wd} desc={wdesc} onDays={setWd} onDesc={setWdesc} />
-            {err && <p className="mt-4 rounded-xl border border-red-500/50 bg-red-500/10 p-3 text-sm text-red-200">{err}</p>}
-            <button className="btn-primary mt-5 w-full" disabled={busy || !ok} onClick={submit}>{busy ? 'Menyimpan…' : 'Buat Kesepakatan & Minta Persetujuan Penyedia'}</button>
+            <GateNotice />
+        {err && <p className="mt-4 rounded-xl border border-red-500/50 bg-red-500/10 p-3 text-sm text-red-200">{err}</p>}
+            <button className="btn-primary mt-5 w-full" disabled={busy} onClick={submit}>{busy ? 'Menyimpan…' : 'Buat Kesepakatan & Minta Persetujuan Penyedia'}</button>
           </>
         )}
       </div>

@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
+import { useQ } from '@/lib/hooks';
 import { useAuth } from '@/lib/auth';
 import { get } from '@/lib/db';
 import { MODE_LABEL, PM_LABEL, PM_UNIT, rp, tiers, warrantyLabel, waLink } from '@/lib/format';
@@ -23,6 +24,9 @@ export default function Detail() {
   }, [id]);
   // Nomor WhatsApp hanya diambil setelah pembeli login
   useEffect(() => { if (user && s) get<any>('contacts', s.provider_id).then((c) => setWa(c?.whatsapp || '')).catch(() => {}); }, [user, s]);
+
+  const pmQ = useQ('pm');
+  useEffect(() => { if (pmQ && s && tiers(s).some((t) => t.pm === pmQ)) setPm(pmQ); }, [pmQ, s]);
 
   if (miss) return <p className="py-10 text-center text-white/60">Jasa tidak ditemukan atau sudah tidak aktif.</p>;
   if (!s || !p) return <p className="py-10 text-center text-white/60">Memuat…</p>;

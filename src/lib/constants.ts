@@ -47,3 +47,4 @@ export const GROUPS: Group[] = [
   ] },
 ];
 export const WARRANTY_PRESETS = [0, 7, 14, 30];
+export const APP_VERSION = '1.3.0';

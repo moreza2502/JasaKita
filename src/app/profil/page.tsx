@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useAuth } from '@/lib/auth';
 import { list, patch, resetDemo, upsertContact } from '@/lib/db';
 import { uploadAvatar } from '@/lib/image';
+import { APP_VERSION } from '@/lib/constants';
 import { isDemo } from '@/lib/supabase';
 import { avgRating, ageDays, completeness, trustScore } from '@/lib/trust';
 import { waLink, warrantyLabel } from '@/lib/format';
@@ -15,7 +16,7 @@ import LocationPicker, { Loc } from '@/components/LocationPicker';
 const Req = () => <span className="ml-1 rounded bg-red-500/20 px-1.5 py-0.5 text-[10px] font-semibold text-red-300">Wajib</span>;
 
 export default function Profil() {
-  const { user, profile, whatsapp, contactEmail, refresh, signOut } = useAuth();
+  const { user, profile, whatsapp, contactEmail, loadError, refresh, signOut } = useAuth();
   const [f, setF] = useState({ full_name: '', bio: '', social_url: '', wa: '', email: '' }); const [loc, setLoc] = useState<Loc>({ province: '', city: '', district: '' });
   const [code] = useState(() => String(Math.floor(100000 + Math.random() * 900000))); const [sent, setSent] = useState(false); const [confirmed, setConfirmed] = useState(false);
   const [msg, setMsg] = useState(''); const [busy, setBusy] = useState(false); const [mine, setMine] = useState<Service[]>([]);
@@ -33,6 +34,7 @@ export default function Profil() {
         <div className="card mt-6 text-center">
           <p className="font-semibold">Profil belum bisa dimuat</p>
           <p className="mt-1 text-sm text-white/60">Biasanya karena koneksi lambat atau database belum diperbarui. Coba lagi, atau keluar lalu masuk kembali.</p>
+          {loadError && <p className="mt-3 break-words rounded-lg bg-bg p-2 text-left text-xs text-red-300">Detail: {loadError}{/permission denied/i.test(loadError) ? ' → jalankan supabase/fix-grants.sql di Supabase SQL Editor.' : ''}</p>}
           <div className="mt-4 flex gap-2"><button className="btn-primary flex-1" onClick={() => refresh()}>Coba Lagi</button><button className="btn-ghost flex-1" onClick={signOut}>Keluar</button></div>
         </div>
       ) : (() => {
@@ -121,6 +123,7 @@ export default function Profil() {
 
             <div className="mt-8 space-y-2">
               <button className="btn-ghost w-full" onClick={signOut}>Keluar</button>
+              <p className="pt-2 text-center text-[11px] text-white/30">JasaKita v{APP_VERSION}</p>
               {isDemo && <button className="w-full text-center text-xs text-white/40 underline" onClick={() => { if (window.confirm('Reset semua data demo ke kondisi awal?')) { resetDemo(); location.href = '/'; } }}>Reset data demo</button>}
             </div>
           </div>

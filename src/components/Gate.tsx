@@ -20,6 +20,22 @@ export function RequireAuth({ children }: { children: React.ReactNode }) {
   );
   return <>{children}</>;
 }
+// Kotak peringatan tepat di atas tombol simpan: menjelaskan MENGAPA data belum bisa disimpan
+export function GateNotice() {
+  const { c } = useGate();
+  if (!c || c.canPublish) return null;
+  return (
+    <div className="mt-4 rounded-xl border border-amber-500/60 bg-amber-500/10 p-3 text-sm">
+      <p className="font-semibold text-amber-300">Data profilmu belum lengkap, jadi data ini belum bisa disimpan.</p>
+      <p className="mt-1 text-xs text-amber-100/80">Yang masih kurang:</p>
+      <ul className="mt-1 list-disc pl-5 text-amber-100">
+        {c.missing.map((m) => <li key={m.key}>{m.label}</li>)}
+        {c.missing.length === 0 && <li>Skor profil {c.pct}% (minimal 80%): tambahkan nama & bio atau link sosial media.</li>}
+      </ul>
+      <Link href="/profil" className="btn-primary mt-3 w-full">Lengkapi di Profil</Link>
+    </div>
+  );
+}
 export function GateBanner() {
   const { c } = useGate();
   if (!c || c.canPublish) return null;
