@@ -21,7 +21,7 @@ export default function LocationPicker({ value, onChange, any }: { value: Loc; o
       ) : (
         <>
           <input className="input" disabled={!value.city} value={value.district} onChange={(e) => onChange({ ...value, district: e.target.value })} placeholder={any ? 'Ketik kecamatan (opsional)' : 'Ketik nama kecamatan'} />
-          {value.city && <p className="text-[11px] text-white/50">Daftar kecamatan untuk wilayah ini belum tersedia, silakan ketik manual.</p>}
+          {value.city && <p className="text-[11px] text-ink-faint">Daftar kecamatan untuk wilayah ini belum tersedia, silakan ketik manual.</p>}
         </>
       )}
     </div>

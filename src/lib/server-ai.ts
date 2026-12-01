@@ -3,14 +3,15 @@ import { GROUPS } from './constants';
 export const hasKey = () => !!process.env.GEMINI_API_KEY;
 export const MODEL = 'gemini-2.5-flash';
 
-export async function askJson(system: string, prompt: string): Promise<any> {
+/** Memanggil Gemini dan mengembalikan JSON mentah (WAJIB divalidasi dengan skema zod oleh pemanggil). */
+export async function askJson(system: string, prompt: string): Promise<unknown> {
   const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
   const r = await ai.models.generateContent({
     model: MODEL, contents: prompt,
     config: { systemInstruction: system, responseMimeType: 'application/json', temperature: 0.4 },
   });
   const t = (r.text || '{}').replace(/```json|```/g, '').trim();
-  return JSON.parse(t);
+  return JSON.parse(t) as unknown;
 }
 export const ALL = GROUPS.flatMap((g) => g.cats.map((c) => ({ cat: c.name, items: c.items })));
 export const TAXONOMY_TEXT = ALL.map((c) => `${c.cat}: ${c.items.join('; ')}`).join('\n');

@@ -1,4 +1,5 @@
 'use client';
+import { errMsg } from './format';
 import { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import { getSupabase, isDemo } from './supabase';
 import { get, insert, list, upsertContact } from './db';
@@ -14,8 +15,12 @@ interface Ctx {
   google: () => Promise<R>;
   signOut: () => Promise<void>;
 }
-const C = createContext<Ctx>(null as any);
-export const useAuth = () => useContext(C);
+const C = createContext<Ctx | null>(null);
+export function useAuth(): Ctx {
+  const c = useContext(C);
+  if (!c) throw new Error('useAuth harus dipakai di dalam <AuthProvider>');
+  return c;
+}
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<U>(null);
@@ -28,27 +33,30 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const loadInner = useCallback(async (u: U) => {
     setUser(u);
     if (!u) { setProfile(null); setWa(''); setEmail(''); return; }
-    let p = await get<Profile>('profiles', u.id);
+    let p = await get('profiles', u.id);
     if (!p && !isDemo) {
       await new Promise((r) => setTimeout(r, 700));
-      p = await get<Profile>('profiles', u.id);
+      p = await get('profiles', u.id);
       if (!p) { // cadangan: buat profil sendiri bila trigger database belum aktif
         try { await insert('profiles', { id: u.id, full_name: '', avatar_url: '', bio: '', province: '', city: '', district: '', social_url: '', wa_verified: false, status: 'ACTIVE', is_admin: false, completed_orders: 0, rating_sum: 0, rating_count: 0 }); } catch (e) { console.error(e); }
-        p = await get<Profile>('profiles', u.id);
+        p = await get('profiles', u.id);
       }
     }
     setProfile(p);
-    let c = await get<any>('contacts', u.id);
-    if (!c && !isDemo) { try { await upsertContact(u.id, '', u.email); c = await get<any>('contacts', u.id); } catch (e) { console.error(e); } }
+    let c = await get('contacts', u.id);
+    if (!c && !isDemo) { try { await upsertContact(u.id, '', u.email); c = await get('contacts', u.id); } catch (e) { console.error(e); } }
     if (c && !c.email && u.email && !isDemo) { try { await upsertContact(u.id, c.whatsapp || '', u.email); c = { ...c, email: u.email }; } catch (e) { console.error(e); } }
     setWa(c?.whatsapp || ''); setEmail(c?.email || '');
   }, []);
   const load = useCallback(async (u: U) => {
     setLoadError('');
-    try { await loadInner(u); } catch (e: any) { console.error(e); setLoadError(e?.message || 'Gagal memuat profil'); }
+    try { await loadInner(u); } catch (e) { console.error(e); setLoadError(errMsg(e) || 'Gagal memuat profil'); }
   }, [loadInner]);
 
   useEffect(() => {
+    // Simpan subscription agar bisa dilepas saat unmount (cegah memory leak & listener ganda di StrictMode)
+    let alive = true;
+    let unsubscribe: (() => void) | undefined;
     (async () => {
       try {
         if (isDemo) {
@@ -57,22 +65,30 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         } else {
           const sb = getSupabase();
           const { data } = await sb.auth.getSession();
+          if (!alive) return;
           const u = data.session?.user;
           await load(u ? { id: u.id, email: u.email || '' } : null);
-          sb.auth.onAuthStateChange((_e, sess) => {
+          if (!alive) return;
+          let last = u?.id || null;
+          const { data: sub } = sb.auth.onAuthStateChange((evt, sess) => {
             const x = sess?.user;
-            setTimeout(() => load(x ? { id: x.id, email: x.email || '' } : null), 0);
+            // Abaikan event yang tidak mengubah identitas (mis. TOKEN_REFRESHED) agar profil tidak dimuat ulang terus
+            if ((x?.id || null) === last && evt !== 'USER_UPDATED') return;
+            last = x?.id || null;
+            setTimeout(() => { if (alive) load(x ? { id: x.id, email: x.email || '' } : null); }, 0);
           });
+          unsubscribe = () => sub.subscription.unsubscribe();
         }
-      } catch (e) { console.error(e); } finally { setLoading(false); }
+      } catch (e) { setLoadError(errMsg(e) || 'Gagal memuat sesi'); } finally { if (alive) setLoading(false); }
     })();
+    return () => { alive = false; unsubscribe?.(); };
   }, [load]);
 
   const refresh = useCallback(async () => { if (user) await load(user); }, [user, load]);
 
   async function signIn(email: string, password: string): Promise<R> {
     if (isDemo) {
-      const found = (await list<any>('users', { email: email.trim().toLowerCase() }))[0];
+      const found = (await list('users', { email: email.trim().toLowerCase() }))[0];
       if (!found || found.password !== password) return { error: 'Email atau kata sandi salah.' };
       const u = { id: found.id, email: found.email };
       localStorage.setItem('jk_session', JSON.stringify(u)); await load(u); return {};
@@ -85,8 +101,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     if (password.length < 6) return { error: 'Kata sandi minimal 6 karakter.' };
     if (isDemo) {
       const e = email.trim().toLowerCase();
-      if ((await list<any>('users', { email: e })).length) return { error: 'Email sudah terdaftar.' };
-      const u = await insert<any>('users', { email: e, password });
+      if ((await list('users', { email: e })).length) return { error: 'Email sudah terdaftar.' };
+      const u = await insert('users', { email: e, password });
       await insert('profiles', { id: u.id, full_name: name, avatar_url: '', bio: '', province: '', city: '', district: '', social_url: '', wa_verified: false, status: 'ACTIVE', is_admin: false, completed_orders: 0, rating_sum: 0, rating_count: 0 });
       await upsertContact(u.id, '', e);
       const s = { id: u.id, email: e }; localStorage.setItem('jk_session', JSON.stringify(s)); await load(s); return {};

@@ -1,59 +1,72 @@
 'use client';
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
-import { list, profileMap } from '@/lib/db';
-import { APP_VERSION, GROUPS } from '@/lib/constants';
-import type { Profile, Service } from '@/lib/types';
+import { ArrowRight, BadgePercent, ChevronRight, FileSignature, Plus, ShieldCheck, Sparkles } from 'lucide-react';
+import { profilesByIds, queryServices } from '@/lib/db';
+import { useLoad } from '@/lib/hooks';
+import { APP_VERSION } from '@/lib/constants';
 import ServiceCard from '@/components/ServiceCard';
+import { ErrorState, SkeletonGrid } from '@/components/Skeleton';
+import { TileBody, hasActiveCats, tileCls, useTree } from '@/components/CategoryPicker';
 
 export default function Home() {
-  const [svcs, setSvcs] = useState<Service[]>([]);
-  const [pm, setPm] = useState<Record<string, Profile>>({});
-  useEffect(() => {
-    (async () => {
-      const [s, m] = await Promise.all([list<Service>('services', { is_active: true }), profileMap()]);
-      setPm(m); setSvcs(s.filter((x) => m[x.provider_id]?.status !== 'SUSPENDED').slice(0, 4));
-    })().catch(console.error);
+  const tree = useTree();
+  // Bidang "Kategori Tambahan (Usulan)" disembunyikan sampai Admin menyetujui minimal satu kategori di dalamnya
+  const groups = tree.filter(hasActiveCats);
+  // Hanya 6 jasa terbaru + profil penyedianya (bukan seluruh tabel)
+  const latest = useLoad(async () => {
+    const { rows } = await queryServices({}, 0, 6);
+    const pm = await profilesByIds(rows.map((s) => s.provider_id));
+    return { rows: rows.filter((s) => pm[s.provider_id]?.status !== 'SUSPENDED'), pm };
   }, []);
   return (
     <>
-      <section className="pt-8 pb-6">
-        <span className="inline-block rounded-full border border-primary/60 bg-primary/15 px-3 py-1 text-xs font-semibold text-emerald-200">Marketplace jasa tanpa komisi</span>
-        <h1 className="mt-4 text-[2.4rem] font-extrabold leading-[1.1] tracking-tight">
-          Butuh <span className="hl">jasa?</span> Punya <span className="hl">keahlian?</span> Ketemu di sini.
-        </h1>
-        <p className="mt-4 text-[15px] leading-relaxed text-white/75">
-          Dari tukang bangunan, teknisi AC, akuntan, ahli IT, sampai freelancer marketing. Cari yang dekat rumah atau kerja online dari seluruh Indonesia.
-        </p>
-        <div className="mt-6 flex gap-3">
-          <Link href="/cari" className="btn-primary flex-1">Cari Jasa →</Link>
-          <Link href="/jasa/baru" className="btn-ghost flex-1">Tawarkan Jasa</Link>
+      <section className="grid gap-6 pb-6 pt-8 md:grid-cols-[1.4fr_1fr] md:items-center md:gap-10 md:pt-12">
+        <div>
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-primary/25 bg-primary/10 px-3 py-1 text-xs font-semibold text-primary"><BadgePercent size={14} strokeWidth={1.75} />Marketplace jasa tanpa komisi</span>
+          <h1 className="mt-4 text-[2.2rem] font-extrabold leading-[1.15] tracking-tight md:text-5xl md:leading-[1.1]">
+            Butuh <span className="hl">jasa?</span> Punya <span className="hl">keahlian?</span> Ketemu di sini.
+          </h1>
+          <p className="mt-4 max-w-xl text-[15px] leading-relaxed text-ink-muted">
+            Dari tukang bangunan, teknisi AC, akuntan, ahli IT, sampai freelancer marketing. Cari yang dekat rumah atau kerja online dari seluruh Indonesia.
+          </p>
+          <div className="mt-6 flex max-w-md gap-3">
+            <Link href="/cari" className="btn-primary flex-1">Cari Jasa<ArrowRight size={16} strokeWidth={2} /></Link>
+            <Link href="/jasa/baru" className="btn-ghost flex-1"><Plus size={16} strokeWidth={2} />Tawarkan Jasa</Link>
+          </div>
         </div>
+        <Link href="/cari?ai=1" className="card group flex items-center gap-4 !p-5 transition hover:border-primary/50">
+          <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-accent/15 text-accent-ink"><Sparkles size={24} strokeWidth={1.75} /></span>
+          <span className="min-w-0 flex-1"><b className="block text-[15px]">Cari Jasa dengan AI</b><span className="mt-0.5 block text-xs leading-relaxed text-ink-muted">Ceritakan masalahmu, AI carikan jasa, model harga, dan garansi yang pas.</span></span>
+          <ChevronRight size={20} strokeWidth={1.75} className="shrink-0 text-ink-faint transition group-hover:translate-x-0.5 group-hover:text-primary" />
+        </Link>
       </section>
 
-      <Link href="/cari?ai=1" className="card flex items-center gap-3 hover:border-primary transition">
-        <span className="text-2xl">✨</span>
-        <span><b className="block text-sm">Cari Jasa dengan AI</b><span className="text-xs text-white/60">Ceritakan masalahmu, AI carikan jasa, model harga, dan garansi yang pas.</span></span>
-      </Link>
-
-      <h2 className="mt-8 mb-3 font-bold">Mau cari jasa apa?</h2>
-      <div className="grid grid-cols-2 gap-3">
-        {GROUPS.map((g) => (
-          <Link key={g.id} href={`/cari?g=${g.id}`} className="flex min-h-[104px] flex-col items-center justify-center gap-1.5 rounded-2xl border border-line bg-card px-2 py-4 text-center transition hover:border-primary active:scale-95">
-            <span className="text-3xl leading-none">{g.icon}</span><span className="text-[13px] font-semibold leading-tight">{g.name}</span><span className="text-[11px] text-white/50">{g.cats.length} kategori</span>
-          </Link>
+      <div className="mb-3 mt-6 flex items-end justify-between"><h2 className="text-lg font-bold">Mau cari jasa apa?</h2><Link href="/cari" className="link text-sm">Semua kategori</Link></div>
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+        {groups.map((g) => (
+          <Link key={g.id} href={`/cari?g=${g.id}`} className={tileCls}><TileBody icon={g.icon} label={g.name} sub={`${g.cats.filter((c) => !c.extra).length} kategori`} /></Link>
         ))}
       </div>
 
-      <div className="mt-8 mb-3 flex items-center justify-between"><h2 className="font-bold">Jasa terbaru</h2><Link href="/cari" className="text-sm text-gold">Lihat semua</Link></div>
-      <div className="space-y-3">{svcs.map((s) => <ServiceCard key={s.id} s={s} p={pm[s.provider_id]} />)}</div>
+      <div className="mb-3 mt-10 flex items-end justify-between"><h2 className="text-lg font-bold">Jasa terbaru</h2><Link href="/cari" className="link text-sm">Lihat semua</Link></div>
+      {latest.error ? <ErrorState message={latest.error} onRetry={latest.reload} />
+        : latest.loading || !latest.data ? <SkeletonGrid n={3} />
+        : <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">{latest.data.rows.map((s) => <ServiceCard key={s.id} s={s} p={latest.data!.pm[s.provider_id]} />)}</div>}
 
-      <section className="card mt-8">
-        <h2 className="font-bold">Bayar langsung, tanpa potongan</h2>
-        <p className="mt-2 text-sm text-white/70">Pembayaran terjadi langsung antara pembeli dan penyedia (0% komisi). Kesepakatan harga, lingkup kerja, dan garansi dicatat di Kesepakatan Kerja Digital sehingga kedua pihak punya pegangan.</p>
-        <p className="mt-2 text-sm text-white/70">Profil penyedia wajib minimal 80% lengkap, ada skor kepercayaan, dan akun mencurigakan otomatis ditangguhkan setelah 3 laporan valid.</p>
+      <section className="mt-10 grid gap-3 md:grid-cols-3">
+        {[
+          { icon: BadgePercent, t: 'Bayar langsung, 0% komisi', d: 'Pembayaran terjadi langsung antara pembeli dan penyedia, tanpa potongan.' },
+          { icon: FileSignature, t: 'Kesepakatan Kerja Digital', d: 'Harga, lingkup kerja, dan garansi dicatat sehingga kedua pihak punya pegangan.' },
+          { icon: ShieldCheck, t: 'Profil terverifikasi & Trust Score', d: 'Profil penyedia minimal 80% lengkap; akun mencurigakan ditangguhkan setelah 3 laporan valid.' },
+        ].map(({ icon: I, t, d }) => (
+          <div key={t} className="card">
+            <span className="grid h-10 w-10 place-items-center rounded-xl bg-primary/10 text-primary"><I size={20} strokeWidth={1.75} /></span>
+            <h3 className="mt-3 font-bold">{t}</h3>
+            <p className="mt-1 text-sm leading-relaxed text-ink-muted">{d}</p>
+          </div>
+        ))}
       </section>
-      <p className="mt-8 text-center text-[11px] text-white/30">JasaKita v{APP_VERSION}</p>
+      <p className="mt-8 text-center text-[11px] text-ink-faint">JasaKita v{APP_VERSION}</p>
     </>
   );
 }

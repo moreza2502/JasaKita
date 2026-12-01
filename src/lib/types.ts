@@ -28,6 +28,7 @@ export interface Order {
   buyer_id: string; provider_id: string; pricing_model: PricingModel; agreed_price: number;
   dp_percent: number; payment_terms: string; scope: string; warranty_days: number; warranty_desc: string;
   status: OrderStatus; buyer_ok: boolean; provider_ok: boolean;
+  /** Diisi server saat IN_PROGRESS -> DONE_WARRANTY (klien tidak bisa menentukan sendiri). */
   done_at: string | null; warranty_ends_at: string | null; claim_note: string;
   rating: number | null; review: string; created_at: string;
 }
@@ -39,3 +40,18 @@ export interface ModLog {
   id: string; user_id: string; kind: 'service' | 'request'; title: string;
   verdict: 'APPROVED' | 'REJECTED'; reason: string; created_at: string;
 }
+export interface Contact { id: string; whatsapp: string; email: string }
+export interface CategorySuggestion {
+  id: string; user_id: string | null; group_id: string; category_name: string; items: string;
+  status: 'PENDING' | 'APPROVED' | 'REJECTED'; created_at: string;
+}
+/** Akun lokal mode DEMO (tidak dipakai di mode live; auth ditangani Supabase). */
+export interface DemoUser { id: string; email: string; password: string; created_at?: string }
+
+/** Peta nama tabel → tipe baris. Dipakai db.ts agar setiap query bertipe tanpa `any`. */
+export interface TableMap {
+  profiles: Profile; contacts: Contact; services: Service; requests: JobRequest; bids: Bid; orders: Order;
+  reports: Report; mod_logs: ModLog; users: DemoUser; category_suggestions: CategorySuggestion;
+}
+export type Tbl = keyof TableMap;
+export type Row<K extends Tbl> = TableMap[K];

@@ -2,19 +2,83 @@
 @tailwind components;
 @tailwind utilities;
 
-:root { color-scheme: dark; }
-html, body { background: #071A17; color: #fff; }
-body { padding-bottom: calc(84px + env(safe-area-inset-bottom)); -webkit-tap-highlight-color: transparent; }
-select option { background: #0E2924; color: #fff; }
+/* ===== Mode Terang Teduh — "Sage Paper" (default) ===== */
+:root {
+  color-scheme: light;
+  --bg: 244 247 245;          /* #F4F7F5 */
+  --card: 250 253 251;        /* #FAFDFB */
+  --line: 220 229 224;        /* #DCE5E0 */
+  --muted-bg: 235 241 238;    /* #EBF1EE */
+  --ink: 28 43 39;            /* #1C2B27 */
+  --ink-muted: 85 107 101;    /* #556B65 */
+  --ink-faint: 99 118 112;    /* #637670 */
+  --primary: 46 111 98;       /* #2E6F62 */
+  --primary-hover: 37 91 80;  /* #255B50 */
+  --on-primary: 250 253 251;
+  --accent: 184 125 40;       /* #B87D28 */
+  --accent-ink: 147 97 26;    /* #93611A — versi lebih gelap untuk teks kecil (kontras AA) */
+  --on-accent: 28 43 39;
+  --shadow: 28 43 39;
+  --success-bg: #E3F2EC; --success-fg: #1F5E48; --success-line: #B8DEC9;
+  --warn-bg: #FDF3E1;    --warn-fg: #8A5A12;    --warn-line: #F0D5A0;
+  --danger-bg: #FCEAEA;  --danger-fg: #8F2D2D;  --danger-line: #EFC2C2;
+}
+
+/* ===== Mode Gelap Teduh — "Deep Pine" ===== */
+.dark {
+  color-scheme: dark;
+  --bg: 17 26 24;             /* #111A18 */
+  --card: 24 36 33;           /* #182421 */
+  --line: 39 56 52;           /* #273834 */
+  --muted-bg: 30 44 40;       /* #1E2C28 */
+  --ink: 227 236 232;         /* #E3ECE8 */
+  --ink-muted: 148 171 164;   /* #94ABA4 */
+  --ink-faint: 122 145 138;   /* #7A918A */
+  --primary: 66 148 131;      /* #429483 */
+  --primary-hover: 84 166 148;
+  --on-primary: 14 23 21;
+  --accent: 212 165 86;       /* #D4A556 */
+  --accent-ink: 212 165 86;
+  --on-accent: 17 26 24;
+  --shadow: 0 0 0;
+  --success-bg: rgb(92 190 150 / 0.13); --success-fg: #9ED9BF; --success-line: rgb(92 190 150 / 0.3);
+  --warn-bg: rgb(224 172 82 / 0.13);    --warn-fg: #E8C88E;    --warn-line: rgb(224 172 82 / 0.3);
+  --danger-bg: rgb(226 112 112 / 0.13); --danger-fg: #EBA9A9;  --danger-line: rgb(226 112 112 / 0.3);
+}
+
+html, body { background: rgb(var(--bg)); color: rgb(var(--ink)); }
+body {
+  padding-bottom: calc(84px + env(safe-area-inset-bottom));
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+@media (min-width: 768px) { body { padding-bottom: 32px; } }
+select option, select optgroup { background: rgb(var(--card)); color: rgb(var(--ink)); }
 a { color: inherit; }
+:focus-visible { outline: 2px solid rgb(var(--primary) / 0.7); outline-offset: 2px; border-radius: 8px; }
+::selection { background: rgb(var(--primary) / 0.2); }
 
 @layer components {
-  .card { @apply bg-card border border-line rounded-2xl p-4; }
-  .btn-primary { @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-semibold transition active:scale-95 disabled:opacity-50 bg-primary text-white hover:brightness-110; }
-  .btn-ghost { @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-semibold transition active:scale-95 disabled:opacity-50 border border-line text-white hover:bg-card; }
-  .btn-danger { @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-semibold transition active:scale-95 disabled:opacity-50 bg-red-700 text-white; }
-  .input { @apply w-full rounded-xl bg-bg border border-line px-3 py-3 text-sm text-white placeholder:text-white/40 focus:outline-none focus:border-primary; }
-  .label { @apply block text-xs text-white/60 mb-1 mt-4; }
-  .chip { @apply inline-flex items-center rounded-full border border-line bg-bg px-2.5 py-1 text-xs text-white/80; }
-  .hl { @apply underline decoration-gold decoration-[5px] underline-offset-[6px]; }
+  .card { @apply bg-card border border-line rounded-2xl p-4 shadow-soft; }
+  .btn { @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-semibold transition active:scale-[0.98] disabled:opacity-50 disabled:pointer-events-none; }
+  .btn-primary { @apply btn bg-primary text-primary-fg hover:bg-primary-hover; }
+  .btn-ghost { @apply btn border border-line bg-card text-ink hover:bg-muted; }
+  .btn-danger { @apply btn border border-danger-line bg-danger-bg text-danger-fg hover:brightness-[0.97]; }
+  .input { @apply w-full rounded-xl bg-muted border border-line px-3 py-3 text-sm text-ink placeholder:text-ink-faint transition focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/15 disabled:opacity-60; }
+  .label { @apply block text-xs font-medium text-ink-muted mb-1.5 mt-4; }
+  .chip { @apply inline-flex items-center gap-1 rounded-full border border-line bg-muted px-2.5 py-1 text-xs text-ink-muted; }
+  .link { @apply font-medium text-primary underline-offset-4 hover:underline; }
+  .hl { @apply underline decoration-accent/80 decoration-[2.5px] underline-offset-[6px]; }
+  .badge { @apply inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border px-2 py-0.5 text-[11px] font-semibold; }
+  .badge-success { @apply badge bg-success-bg text-success-fg border-success-line; }
+  .badge-warn { @apply badge bg-warn-bg text-warn-fg border-warn-line; }
+  .badge-danger { @apply badge bg-danger-bg text-danger-fg border-danger-line; }
+  .badge-neutral { @apply badge bg-muted text-ink-muted border-line; }
+  .alert-success { @apply rounded-xl border border-success-line bg-success-bg p-3 text-sm text-success-fg; }
+  .alert-warn { @apply rounded-xl border border-warn-line bg-warn-bg p-3 text-sm text-warn-fg; }
+  .alert-danger { @apply rounded-xl border border-danger-line bg-danger-bg p-3 text-sm text-danger-fg; }
 }
+
+@keyframes toast-in { from { opacity: 0; transform: translateY(8px) scale(0.98); } to { opacity: 1; transform: none; } }
+@keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; } }

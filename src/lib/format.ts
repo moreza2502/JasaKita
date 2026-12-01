@@ -24,11 +24,15 @@ export function waLink(number: string, text: string) {
   return `https://wa.me/${n}?text=${encodeURIComponent(text)}`;
 }
 
+/** Pesan dari nilai `catch (e)` yang bertipe unknown. */
+export const errMsg = (e: unknown): string => (e instanceof Error ? e.message : typeof e === 'string' ? e : 'Terjadi kesalahan.');
+
 // Mengubah pesan error teknis database menjadi petunjuk yang mudah dipahami
 export function friendlyError(m: string) {
-  if (/row-level security|violates/i.test(m)) return 'Ditolak oleh aturan keamanan. Pastikan data wajib profil sudah lengkap DAN tersimpan (foto, WhatsApp terkonfirmasi, domisili, email). Jika sudah lengkap, jalankan update-v2.sql di Supabase SQL Editor.';
+  if (/duplicate key|already exists/i.test(m)) return 'Data ini sudah pernah dikirim.';
+  if (/row-level security/i.test(m)) return 'Ditolak oleh aturan keamanan. Pastikan data wajib profil sudah lengkap DAN tersimpan (foto, WhatsApp terkonfirmasi, domisili, email). Jika sudah lengkap, jalankan update-v2.sql di Supabase SQL Editor.';
   if (/permission denied/i.test(m)) return 'Izin database belum diatur. Jalankan fix-grants.sql di Supabase SQL Editor.';
+  if (/could not find the function|function .* does not exist/i.test(m)) return 'Fungsi keamanan database belum dipasang. Jalankan supabase/update-v3.sql di Supabase SQL Editor. (' + m + ')';
   if (/schema cache|could not find|column/i.test(m)) return 'Struktur database belum diperbarui. Jalankan update-v2.sql di Supabase SQL Editor. (' + m + ')';
-  if (/duplicate/i.test(m)) return 'Data ini sudah pernah dikirim.';
   return m;
 }

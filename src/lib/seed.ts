@@ -1,21 +1,22 @@
 import { svgAvatar } from './format';
+import type { Bid, CategorySuggestion, DemoUser, JobRequest, Mode, ModLog, Order, PricingModel, Profile, Report, Row, Service, Tbl } from './types';
 const ago = (d: number) => new Date(Date.now() - d * 864e5).toISOString();
 const COL = ['#2A8C78', '#1F6F8B', '#8B5E1F', '#6B4E9B', '#9B4E5E', '#3F7D4A'];
 let ci = 0;
-const P = (id: string, name: string, bio: string, province: string, city: string, district: string, age: number, done: number, rc: number, rs: number, x: any = {}) => ({
+const P = (id: string, name: string, bio: string, province: string, city: string, district: string, age: number, done: number, rc: number, rs: number, x: Partial<Profile> = {}): Profile => ({
   id, full_name: name, avatar_url: svgAvatar(name, COL[ci++ % COL.length]), bio, province, city, district,
   social_url: 'https://instagram.com/' + id.slice(2), wa_verified: true, status: 'ACTIVE', is_admin: false,
   completed_orders: done, rating_count: rc, rating_sum: rs, created_at: ago(age), ...x,
 });
 const S = (id: string, prov: string, cat: string, sub: string, title: string, description: string, h: number | null, d: number | null, p: number | null,
-  wd: number, wdesc: string, mode: string, province: string, city: string, district: string, tags: string[], age: number, x: any = {}) => ({
+  wd: number, wdesc: string, mode: Mode, province: string, city: string, district: string, tags: string[], age: number, x: Partial<Service> = {}): Service => ({
   id, provider_id: prov, category: cat, subcategory: sub.split('|')[0], categories: [cat], items: sub.split('|'), title, description, price_hourly: h, price_daily: d, price_project: p,
   warranty_days: wd, warranty_desc: wdesc, mode, province, city, district, tags, is_active: true, created_at: ago(age), ...x,
 });
-const R = (id: string, buyer: string, title: string, description: string, category: string, mode: string, province: string, city: string, district: string, pm: string, budget: number, age: number) =>
+const R = (id: string, buyer: string, title: string, description: string, category: string, mode: Mode, province: string, city: string, district: string, pm: PricingModel, budget: number, age: number): JobRequest =>
   ({ id, buyer_id: buyer, title, description, category, item: '', mode, province, city, district, pricing_model: pm, budget, status: 'OPEN', created_at: ago(age) });
 
-export function seed() {
+export function seed(): { [K in Tbl]: Row<K>[] } {
   const profiles = [
     P('u-budi', 'Budi Santoso', 'Tukang bangunan berpengalaman 15 tahun. Renovasi, cat, atap bocor, rapi dan tepat waktu.', 'Jawa Barat', 'Kota Depok', 'Sawangan', 400, 42, 41, 197),
     P('u-hendra', 'Hendra Gunawan', 'Spesialis keramik dan instalasi listrik rumah tangga di wilayah Bekasi dan sekitarnya.', 'Jawa Barat', 'Kota Bekasi', 'Bekasi Selatan', 250, 18, 17, 79),
@@ -30,7 +31,7 @@ export function seed() {
   ];
   const wa = ['081211110001', '081211110002', '081211110003', '081211110004', '081211110005', '081211110006', '081211110007', '081211110008', '081211110009', '081211110010'];
   const contacts = profiles.map((p, i) => ({ id: p.id, whatsapp: wa[i], email: p.id.slice(2) + '@jasakita.id' }));
-  const users = [
+  const users: DemoUser[] = [
     { id: 'u-demo', email: 'demo@jasakita.id', password: 'demo1234' },
     { id: 'u-budi', email: 'budi@jasakita.id', password: 'demo1234' },
     { id: 'u-admin', email: 'admin@jasakita.id', password: 'admin1234' },
@@ -59,24 +60,24 @@ export function seed() {
     R('r5', 'u-budi', 'Pasang CCTV 4 titik di ruko', 'Pemasangan 4 kamera CCTV beserta DVR dan kabel. Ruko 2 lantai.', 'Website & Aplikasi', 'ONSITE', 'DKI Jakarta', 'Jakarta Barat', 'Kebon Jeruk', 'HOURLY', 800000, 5),
     R('r6', 'u-hendra', 'Freelance sales untuk katering harian', 'Mencari freelance sales untuk menawarkan paket katering kantor di area Surabaya.', 'Penjualan & Sales Freelance', 'REMOTE', '', '', '', 'DAILY', 300000, 6),
   ];
-  const bids = [
+  const bids: Bid[] = [
     { id: 'b1', request_id: 'r1', provider_id: 'u-budi', pricing_model: 'PROJECT', price: 1400000, duration: '2 hari', warranty_days: 30, warranty_desc: 'Perbaikan ulang gratis jika bocor lagi dalam 30 hari.', note: 'Siap survei besok sore.', status: 'PENDING', created_at: ago(0.5) },
     { id: 'b2', request_id: 'r1', provider_id: 'u-hendra', pricing_model: 'DAILY', price: 300000, duration: '3 hari', warranty_days: 7, warranty_desc: 'Garansi 7 hari untuk titik yang diperbaiki.', note: 'Material dihitung terpisah.', status: 'PENDING', created_at: ago(0.3) },
-    { id: 'b3', request_id: 'r3', provider_id: 'u-agus', pricing_model: 'PROJECT', price: 255000, duration: '1 hari', warranty_days: 14, warranty_desc: 'Garansi 14 hari jika AC kembali bocor.', note: '3 unit selesai dalam sehari.', status: 'PENDING', created_at: ago(1) },
+    { id: 'b3', request_id: 'r3', provider_id: 'u-agus', pricing_model: 'PROJECT', price: 255000, duration: '1 hari', warranty_days: 14, warranty_desc: 'Garansi 14 hari jika AC kembali bocor.', note: '3 unit selesai dalam sehari.', status: 'PENDING' as const, created_at: ago(1) },
   ];
-  const orders = [
+  const orders: Order[] = [
     { id: 'o1', title: 'Cuci AC 2 unit', service_id: 's5', request_id: null, buyer_id: 'u-demo', provider_id: 'u-agus', pricing_model: 'PROJECT', agreed_price: 170000, dp_percent: 0, payment_terms: 'Lunas setelah pekerjaan selesai', scope: 'Cuci 2 unit AC split 1 PK di rumah, cek freon.', warranty_days: 14, warranty_desc: 'Garansi 14 hari jika AC kembali bocor atau kurang dingin.', status: 'DONE_WARRANTY', buyer_ok: true, provider_ok: true, done_at: ago(3), warranty_ends_at: new Date(Date.now() + 11 * 864e5).toISOString(), claim_note: '', rating: null, review: '', created_at: ago(6) },
     { id: 'o2', title: 'Website portofolio pribadi', service_id: 's9', request_id: null, buyer_id: 'u-demo', provider_id: 'u-rizky', pricing_model: 'PROJECT', agreed_price: 2000000, dp_percent: 50, payment_terms: 'DP 50% di awal, pelunasan 50% setelah website tayang', scope: 'Website 5 halaman: beranda, tentang, portofolio, blog, kontak.', warranty_days: 30, warranty_desc: 'Perbaikan bug gratis 30 hari setelah tayang.', status: 'IN_PROGRESS', buyer_ok: true, provider_ok: true, done_at: null, warranty_ends_at: null, claim_note: '', rating: null, review: '', created_at: ago(5) },
   ];
-  const reports = [
-    ...[1, 2, 3].map((i) => ({ id: 'rp' + i, reporter_id: ['u-budi', 'u-agus', 'u-sari'][i - 1], target_id: 'u-scam', reason: 'Penipuan: minta transfer penuh lalu menghilang', evidence: 'Chat WhatsApp dan bukti transfer tersedia, nomor tidak aktif setelah pembayaran.', status: 'VALID', created_at: ago(4 + i) })),
+  const reports: Report[] = [
+    ...[1, 2, 3].map((i) => ({ id: 'rp' + i, reporter_id: ['u-budi', 'u-agus', 'u-sari'][i - 1], target_id: 'u-scam', reason: 'Penipuan: minta transfer penuh lalu menghilang', evidence: 'Chat WhatsApp dan bukti transfer tersedia, nomor tidak aktif setelah pembayaran.', status: 'VALID' as const, created_at: ago(4 + i) })),
     { id: 'rp4', reporter_id: 'u-demo', target_id: 'u-joko', reason: 'Harga tidak sesuai kesepakatan', evidence: 'Minta tambahan biaya di lokasi tanpa pemberitahuan sebelumnya.', status: 'PENDING', created_at: ago(1) },
   ];
-  const mod_logs = [
+  const mod_logs: ModLog[] = [
     { id: 'm1', user_id: 'u-scam', kind: 'service', title: 'Servis Super Murah Transfer Dulu', verdict: 'REJECTED', reason: 'Terindikasi penipuan: meminta transfer penuh di muka.', created_at: ago(10) },
     { id: 'm2', user_id: 'u-budi', kind: 'service', title: 'Perbaikan Atap Bocor & Renovasi Rumah', verdict: 'APPROVED', reason: '', created_at: ago(20) },
     { id: 'm3', user_id: 'u-demo', kind: 'request', title: 'Atap rumah bocor di Sawangan', verdict: 'APPROVED', reason: '', created_at: ago(1) },
   ];
-  const category_suggestions = [{ id: 'cs1', user_id: 'u-budi', group_id: 'A', category_name: 'Reparasi Drone & Gadget', items: 'Servis Drone, Kalibrasi Gimbal, Servis Kamera', status: 'PENDING', created_at: ago(2) }];
+  const category_suggestions: CategorySuggestion[] = [{ id: 'cs1', user_id: 'u-budi', group_id: 'A', category_name: 'Reparasi Drone & Gadget', items: 'Servis Drone, Kalibrasi Gimbal, Servis Kamera', status: 'PENDING', created_at: ago(2) }];
   return { profiles, contacts, users, services, requests, bids, orders, reports, mod_logs, category_suggestions };
 }

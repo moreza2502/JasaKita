@@ -1,8 +1,6 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
-  // Supaya build tidak gagal karena peringatan kecil (cocok untuk pemula)
-  typescript: { ignoreBuildErrors: true },
-  eslint: { ignoreDuringBuilds: true },
+  // Tidak ada lagi `ignoreBuildErrors` / `ignoreDuringBuilds`: build gagal bila ada error TypeScript atau ESLint.
 };
 export default nextConfig;
